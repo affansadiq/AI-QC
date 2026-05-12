@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Product QC Analyzer — Centrepoint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --surface2: #F0EDE8;
+    --border: #E2DDD8;
+    --border2: #CCC8C2;
+    --text: #1A1815;
+    --text2: #6B6560;
+    --text3: #A09B96;
+    --accent: #1A1815;
+    --pass: #1D6B3E;
+    --pass-bg: #E8F5EE;
+    --warn: #8B5E00;
+    --warn-bg: #FFF4DC;
+    --fail: #9B2020;
+    --fail-bg: #FDEAEA;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'Instrument Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* Top bar */
+  .topbar {
+    background: var(--text);
+    color: #F7F5F0;
+    padding: 0 2rem;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-brand {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .topbar-brand span {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #9EE8BE;
+  }
+  .topbar-meta { font-size: 12px; color: #8A8580; font-family: var(--font-mono); }
+
+  /* Layout */
+  .layout { display: grid; grid-template-columns: 320px 1fr; min-height: calc(100vh - 52px); }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .sidebar-section h3 {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 1rem;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: 10px;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: var(--bg);
+  }
+  .upload-zone:hover { border-color: var(--text); background: var(--surface2); }
+  .upload-zone svg { width: 32px; height: 32px; color: var(--text3); margin: 0 auto 10px; display: block; }
+  .upload-zone p { font-size: 13px; color: var(--text2); }
+  .upload-zone .browse { color: var(--text); font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .upload-zone small { font-size: 11px; color: var(--text3); margin-top: 4px; display: block; font-family: var(--font-mono); }
+  #fileInput { display: none; }
+  #fileStatus { font-size: 12px; color: var(--pass); font-family: var(--font-mono); margin-top: 8px; display: none; background: var(--pass-bg); padding: 6px 10px; border-radius: 6px; }
+
+  /* Tabs */
+  .tab-row { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 1rem; }
+  .tab { flex: 1; padding: 7px; font-size: 12px; font-weight: 500; text-align: center; cursor: pointer; color: var(--text2); background: var(--surface); transition: all 0.15s; border: none; font-family: var(--font-body); }
+  .tab.active { background: var(--text); color: #F7F5F0; }
+
+  textarea {
+    width: 100%;
+    height: 90px;
+    font-size: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    resize: vertical;
+    font-family: var(--font-mono);
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  textarea:focus { border-color: var(--text); }
+
+  /* Checks */
+  .check-list { display: flex; flex-direction: column; gap: 8px; }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    background: var(--bg);
+  }
+  .check-item:hover { background: var(--surface2); }
+  .check-item input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--text); cursor: pointer; }
+  .check-item label { font-size: 13px; cursor: pointer; color: var(--text); }
+  .check-item .check-icon { margin-left: auto; font-size: 16px; }
+
+  /* Run button */
+  .run-btn {
+    width: 100%;
+    padding: 13px;
+    background: var(--text);
+    color: #F7F5F0;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: var(--font-display);
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .run-btn:hover { opacity: 0.85; }
+  .run-btn:active { transform: scale(0.98); }
+  .run-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .export-btn {
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: var(--font-body);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s;
+    margin-top: 8px;
+  }
+  .export-btn:hover { background: var(--surface2); }
+  .export-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* Main content */
+  .main { padding: 2rem; overflow-x: auto; }
+
+  .main-header { margin-bottom: 1.5rem; }
+  .main-header h1 { font-family: var(--font-display); font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+  .main-header p { font-size: 14px; color: var(--text2); }
+
+  /* Status */
+  .status-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+  .status-card.visible { display: block; }
+  .status-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .status-label { font-size: 13px; font-weight: 500; color: var(--text); }
+  .status-count { font-size: 13px; font-family: var(--font-mono); color: var(--text2); }
+  .progress-track { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+  .progress-fill { height: 100%; background: var(--text); border-radius: 2px; transition: width 0.4s ease; width: 0%; }
+  .current-url { font-size: 11px; color: var(--text3); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Summary */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+  .summary-grid.visible { display: grid; }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+  }
+  .metric-label { font-size: 11px; font-family: var(--font-mono); color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .metric-val { font-size: 28px; font-family: var(--font-display); font-weight: 700; color: var(--text); }
+  .metric-val.pass-color { color: var(--pass); }
+  .metric-val.fail-color { color: var(--fail); }
+
+  /* Table wrapper */
+  .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); display: none; }
+  .table-wrap.visible { display: block; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
+  thead { background: var(--surface2); }
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text);
+    background: var(--surface);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+
+  /* Badges */
+  .score-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+  }
+  .score-high { background: var(--pass-bg); color: var(--pass); }
+  .score-mid { background: var(--warn-bg); color: var(--warn); }
+  .score-low { background: var(--fail-bg); color: var(--fail); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+  }
+  .badge.pass { background: var(--pass-bg); color: var(--pass); }
+  .badge.fail { background: var(--fail-bg); color: var(--fail); }
+  .badge.skip { background: var(--surface2); color: var(--text3); }
+
+  .field-cell { display: flex; flex-direction: column; gap: 4px; }
+  .field-note { font-size: 11px; color: var(--text3); line-height: 1.4; max-width: 140px; }
+
+  .url-cell { max-width: 150px; }
+  .url-link { font-size: 11px; font-family: var(--font-mono); color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; text-decoration: none; }
+  .url-link:hover { color: var(--text); text-decoration: underline; }
+  .product-name { font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+
+  .issues-cell ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .issues-cell li { font-size: 11px; color: var(--text2); line-height: 1.5; padding-left: 12px; position: relative; }
+  .issues-cell li::before { content: '·'; position: absolute; left: 2px; color: var(--text3); }
+
+  .spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--text); border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text3);
+  }
+  .empty-state svg { width: 48px; height: 48px; margin: 0 auto 1rem; display: block; opacity: 0.4; }
+  .empty-state p { font-size: 14px; }
+
+  .error-text { color: var(--fail); font-size: 12px; font-family: var(--font-mono); }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">
+    <span></span>
+    Product QC Analyzer
+  </div>
+  <div class="topbar-meta">powered by Claude AI</div>
+</div>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <div class="sidebar-section">
+      <h3>Data source</h3>
+      <div class="tab-row">
+        <button class="tab active" onclick="switchTab('upload')">Upload CSV</button>
+        <button class="tab" onclick="switchTab('paste')">Paste URLs</button>
+      </div>
+
+      <div id="tab-upload">
+        <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+          <p>Drop CSV here or <span class="browse">browse</span></p>
+          <small>Column must be named "url" or "URL"</small>
+        </div>
+        <input type="file" id="fileInput" accept=".csv,.txt" />
+        <div id="fileStatus"></div>
+      </div>
+
+      <div id="tab-paste" style="display:none">
+        <textarea id="pasteArea" placeholder="One URL per line:&#10;https://www.centrepointstores.com/...&#10;https://www.centrepointstores.com/..."></textarea>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Fields to check</h3>
+      <div class="check-list">
+        <div class="check-item">
+          <input type="checkbox" id="chkTitle" checked />
+          <label for="chkTitle">Product title</label>
+          <span class="check-icon">🏷️</span>
+        </div>
+        <div class="check-item">
+          <input type="checkbox" id="chkDesc" checked />
+          <label for="chkDesc">Description</label>
+          <span class="check-icon">📝</span>
+        </div>
+        <div class="check-item">
+          <input type="checkbox" id="chkAttrs" checked />
+          <label for="chkAttrs">Attributes / specs</label>
+          <span class="check-icon">📋</span>
+        </div>
+        <div class="check-item">
+          <input type="checkbox" id="chkImages" checked />
+          <label for="chkImages">Image quality</label>
+          <span class="check-icon">🖼️</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Actions</h3>
+      <button class="run-btn" id="runBtn" onclick="startQC()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        Run QC Analysis
+      </button>
+      <button class="export-btn" id="exportBtn" onclick="exportCSV()" disabled>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export results as CSV
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <div class="main-header">
+      <h1>QC Results</h1>
+      <p>AI-powered image vs. content accuracy check for your product listings</p>
+    </div>
+
+    <div class="status-card" id="statusCard">
+      <div class="status-top">
+        <span class="status-label" id="statusLabel">Initializing...</span>
+        <span class="status-count" id="progressCount">0 / 0</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="current-url" id="currentUrl"></div>
+    </div>
+
+    <div class="summary-grid" id="summaryGrid">
+      <div class="metric-card">
+        <div class="metric-label">Analyzed</div>
+        <div class="metric-val" id="mTotal">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Avg score</div>
+        <div class="metric-val" id="mAvg">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Passed</div>
+        <div class="metric-val pass-color" id="mPass">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Failed</div>
+        <div class="metric-val fail-color" id="mFail">0</div>
+      </div>
+    </div>
+
+    <div class="table-wrap" id="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Score</th>
+            <th>Result</th>
+            <th>Title</th>
+            <th>Description</th>
+            <th>Attributes</th>
+            <th>Image</th>
+            <th>Issues & suggestions</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="empty-state" id="emptyState">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9 17H7A5 5 0 017 7h2"/><path d="M15 7h2a5 5 0 010 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <p>Upload a CSV or paste URLs, then click <strong>Run QC Analysis</strong> to start.</p>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  let urls = [];
+  let results = [];
+  let isRunning = false;
+  let activeTab = 'upload';
+
+  // Tab switching
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['upload','paste'][i] === tab));
+    document.getElementById('tab-upload').style.display = tab === 'upload' ? 'block' : 'none';
+    document.getElementById('tab-paste').style.display = tab === 'paste' ? 'block' : 'none';
+  }
+
+  // Drag & drop
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor = '#1A1815'; });
+  dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = ''; });
+  dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.style.borderColor = ''; if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+  fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+  function handleFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      parseCSV(e.target.result);
+      const fs = document.getElementById('fileStatus');
+      fs.style.display = 'block';
+      fs.textContent = `✓ "${file.name}" — ${urls.length} URLs found`;
+    };
+    reader.readAsText(file);
+  }
+
+  function parseCSV(text) {
+    const lines = text.trim().split('\n').filter(l => l.trim());
+    if (!lines.length) return;
+    const header = lines[0].toLowerCase();
+    const hasHeader = !lines[0].trim().startsWith('http');
+    const startIdx = hasHeader ? 1 : 0;
+    const cols = hasHeader ? lines[0].split(',') : [];
+    const colIdx = Math.max(cols.findIndex(c => c.toLowerCase().includes('url')), 0);
+    urls = [];
+    for (let i = startIdx; i < lines.length; i++) {
+      const parts = lines[i].split(',');
+      const url = (parts[colIdx] || parts[0] || '').trim().replace(/^"|"$/g, '');
+      if (url.startsWith('http')) urls.push(url);
+    }
+  }
+
+  function getUrlsFromPaste() {
+    return document.getElementById('pasteArea').value.trim().split('\n').map(l => l.trim()).filter(l => l.startsWith('http'));
+  }
+
+  async function startQC() {
+    if (isRunning) return;
+    if (activeTab === 'paste') urls = getUrlsFromPaste();
+    if (!urls.length) { alert('Please load or paste at least one product URL.'); return; }
+
+    isRunning = true;
+    results = [];
+    document.getElementById('runBtn').disabled = true;
+    document.getElementById('exportBtn').disabled = true;
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('statusCard').classList.add('visible');
+    document.getElementById('summaryGrid').classList.add('visible');
+    document.getElementById('tableWrap').classList.add('visible');
+
+    const tbody = document.getElementById('resultsBody');
+    tbody.innerHTML = '';
+    urls.forEach((url, i) => {
+      const tr = document.createElement('tr');
+      tr.id = `row-${i}`;
+      tr.innerHTML = `<td>${i + 1}</td><td colspan="8" style="color:var(--text3); font-size:12px; font-family:var(--font-mono)">Waiting — ${url}</td>`;
+      tbody.appendChild(tr);
+    });
+
+    updateSummary();
+
+    for (let i = 0; i < urls.length; i++) {
+      const url = urls[i];
+      document.getElementById('statusLabel').textContent = `Analyzing product ${i + 1} of ${urls.length}…`;
+      document.getElementById('progressCount').textContent = `${i} / ${urls.length}`;
+      document.getElementById('progressFill').style.width = `${Math.round((i / urls.length) * 100)}%`;
+      document.getElementById('currentUrl').textContent = url;
+
+      const tr = document.getElementById(`row-${i}`);
+      tr.innerHTML = `<td>${i + 1}</td><td class="url-cell"><a class="url-link" href="${url}" target="_blank">${url}</a></td><td><span class="spinner"></span></td><td colspan="6" style="font-size:12px; color:var(--text3)">Fetching & analyzing…</td>`;
+
+      try {
+        const result = await analyzeProduct(url);
+        results.push({ url, ...result });
+        renderRow(tr, i + 1, url, result);
+      } catch (err) {
+        results.push({ url, error: err.message });
+        tr.innerHTML = `<td>${i + 1}</td><td class="url-cell"><a class="url-link" href="${url}" target="_blank">${url}</a></td><td colspan="7"><span class="error-text">Error: ${err.message}</span></td>`;
+      }
+      updateSummary();
+    }
+
+    document.getElementById('statusLabel').textContent = `✓ Analysis complete — ${urls.length} products processed`;
+    document.getElementById('progressCount').textContent = `${urls.length} / ${urls.length}`;
+    document.getElementById('progressFill').style.width = '100%';
+    document.getElementById('currentUrl').textContent = '';
+    document.getElementById('runBtn').disabled = false;
+    document.getElementById('exportBtn').disabled = false;
+    isRunning = false;
+  }
+
+  async function analyzeProduct(url) {
+    const checks = {
+      title: document.getElementById('chkTitle').checked,
+      description: document.getElementById('chkDesc').checked,
+      attributes: document.getElementById('chkAttrs').checked,
+      imageQuality: document.getElementById('chkImages').checked
+    };
+
+    const prompt = `You are a senior e-commerce QC specialist. Analyze this product page: ${url}
+
+Tasks:
+1. Visit the product page and extract: title, description, attributes/specs, and images.
+2. Compare whether the images accurately match and support the written content.
+3. Rate quality and accuracy for each section enabled in checks: ${JSON.stringify(checks)}.
+
+Scoring: 80+ = pass, below 80 = fail. Overall = weighted average of enabled checks.
+
+Return ONLY valid JSON (no markdown, no extra text):
+{
+  "productName": "short product name max 6 words",
+  "score": <0-100>,
+  "overallResult": "pass" or "fail",
+  "title": { "score": <0-100>, "result": "pass" or "fail", "notes": "one concise sentence" },
+  "description": { "score": <0-100>, "result": "pass" or "fail", "notes": "one concise sentence" },
+  "attributes": { "score": <0-100>, "result": "pass" or "fail", "notes": "one concise sentence" },
+  "imageQuality": { "score": <0-100>, "result": "pass" or "fail", "notes": "one concise sentence" },
+  "issues": ["specific issue 1", "specific issue 2"],
+  "suggestions": ["actionable suggestion 1", "actionable suggestion 2"]
+}`;
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!resp.ok) throw new Error(`API ${resp.status}`);
+    const data = await resp.json();
+    const textBlock = data.content.find(b => b.type === 'text');
+    if (!textBlock) throw new Error('No AI response');
+
+    let json = textBlock.text.trim().replace(/```json|```/g, '').trim();
+    const s = json.indexOf('{'), e = json.lastIndexOf('}');
+    if (s === -1 || e === -1) throw new Error('Could not parse response');
+    return JSON.parse(json.slice(s, e + 1));
+  }
+
+  function renderRow(tr, num, url, r) {
+    const sc = r.score >= 80 ? 'score-high' : r.score >= 60 ? 'score-mid' : 'score-low';
+    const badge = res => res ? `<span class="badge ${res}">${res === 'pass' ? '✓ Pass' : '✗ Fail'}</span>` : `<span class="badge skip">—</span>`;
+    const field = key => r[key]
+      ? `<div class="field-cell">${badge(r[key].result)}<span class="field-note">${r[key].notes || ''}</span></div>`
+      : `<span class="badge skip">Skipped</span>`;
+
+    const allItems = [...(r.issues || []), ...(r.suggestions || [])];
+    const issuesHtml = allItems.length ? `<ul>${allItems.map(s => `<li>${s}</li>`).join('')}</ul>` : '<span style="color:var(--text3); font-size:11px;">None</span>';
+
+    tr.innerHTML = `
+      <td>${num}</td>
+      <td class="url-cell">
+        <div class="product-name">${r.productName || '—'}</div>
+        <a class="url-link" href="${url}" target="_blank">${url}</a>
+      </td>
+      <td><span class="score-pill ${sc}">${Math.round(r.score)}</span></td>
+      <td>${badge(r.overallResult)}</td>
+      <td>${field('title')}</td>
+      <td>${field('description')}</td>
+      <td>${field('attributes')}</td>
+      <td>${field('imageQuality')}</td>
+      <td class="issues-cell">${issuesHtml}</td>
+    `;
+  }
+
+  function updateSummary() {
+    const done = results.filter(r => !r.error);
+    const passed = done.filter(r => r.overallResult === 'pass').length;
+    const failed = done.filter(r => r.overallResult === 'fail').length;
+    const avg = done.length ? Math.round(done.reduce((s, r) => s + (r.score || 0), 0) / done.length) : 0;
+    document.getElementById('mTotal').textContent = done.length;
+    document.getElementById('mAvg').textContent = done.length ? avg : '—';
+    document.getElementById('mPass').textContent = passed;
+    document.getElementById('mFail').textContent = failed;
+  }
+
+  function exportCSV() {
+    if (!results.length) return;
+    const rows = [['#','URL','Product Name','QC Score','Overall Result','Title Score','Title Result','Title Notes','Desc Score','Desc Result','Desc Notes','Attr Score','Attr Result','Attr Notes','Image Score','Image Result','Image Notes','Issues','Suggestions']];
+    results.forEach((r, i) => {
+      if (r.error) { rows.push([i+1, r.url, 'ERROR', '', '', '', '', '', '', '', '', '', '', '', '', '', '', r.error, '']); return; }
+      rows.push([
+        i+1, r.url, r.productName||'', r.score, r.overallResult,
+        r.title?.score||'', r.title?.result||'', r.title?.notes||'',
+        r.description?.score||'', r.description?.result||'', r.description?.notes||'',
+        r.attributes?.score||'', r.attributes?.result||'', r.attributes?.notes||'',
+        r.imageQuality?.score||'', r.imageQuality?.result||'', r.imageQuality?.notes||'',
+        (r.issues||[]).join(' | '), (r.suggestions||[]).join(' | ')
+      ]);
+    });
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'qc_results.csv';
+    a.click();
+  }
+</script>
+</body>
+</html>
